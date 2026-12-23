@@ -2,6 +2,24 @@
 
 Shared React Native game with a server-rendered Next.js web app and an Expo mobile app. The original Ruby rules start with 1–16 random tiles, each equally likely to be 2 or 4.
 
+## System architecture
+
+```mermaid
+flowchart LR
+  Web[Next.js web app] -->|React Native Web| UI[Shared React Native UI]
+  Mobile[Expo iOS / Android app] --> UI
+  UI --> Logic[Shared game engine]
+  UI -->|POST board| API[Next.js hint endpoint]
+  API -->|Server-side API key| Moonshot[Moonshot AI]
+  Moonshot -->|Streaming response| API
+  API -->|Hint stream| UI
+```
+
+- **Web:** `app/page.tsx` creates a fresh game on each request and passes its initial state to `components/Game.tsx` for server rendering and client interaction. React Native Web renders the shared UI in the browser.
+- **Mobile:** `native/App.tsx` initializes a game locally and renders the same shared UI through Expo.
+- **Gameplay:** `lib/game.ts` handles moves, tile generation, undo, and win/loss detection locally. Game state is not stored in a database.
+- **Hints:** The UI sends the current board to `app/api/hint/route.ts`. The server validates the request, calls Moonshot using a server-only credential, and streams the response back. Board changes cancel requests and discard stale hints.
+
 ## Web
 
 ```bash
