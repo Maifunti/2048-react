@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/twenty-48-nextjs.iml" filepath="$PROJECT_DIR$/twenty-48-nextjs.iml" />
+      <module fileurl="file://$PROJECT_DIR$/twenty-48-react.iml" filepath="$PROJECT_DIR$/twenty-48-react.iml" />
     </modules>
   </component>
 </project>

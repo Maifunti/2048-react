@@ -1,10 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  transpilePackages: ["react-native-web"],
   turbopack: {
+    resolveAlias: { "react-native": "react-native-web" },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

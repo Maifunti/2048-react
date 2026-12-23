@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 2048
 
-## Getting Started
+Shared React Native game with a server-rendered Next.js web app and an Expo mobile app. The original Ruby rules start with 1–16 random tiles, each equally likely to be 2 or 4.
 
-First, run the development server:
+## Web
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Use the arrow keys or on-screen controls; `U` undoes a move and `N` starts a new board.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Mobile
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Install dependencies at the repository root, then run:
 
-## Learn More
+```bash
+cd native
+npx expo start
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open the project in Expo Go or a compatible iOS/Android development build. To enable hints, set `EXPO_PUBLIC_HINT_BASE_URL` when starting or building Expo to the HTTPS origin of the deployed Next.js server (for example `https://example.com`). This URL is public and must not contain credentials. Mobile may buffer hints until the full response arrives.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## AI hints
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Set `MOONSHOT_AI_API_KEY` in the Next.js server environment (or `.env.local` for local development). Never prefix it with `NEXT_PUBLIC_` or put it in the mobile app. The `/api/hint` endpoint validates boards and streams Moonshot responses. Requests can be cancelled; changing the board discards stale hints.
 
-## Deploy on Vercel
+The endpoint limits body size, provider response size, execution time, and requests/concurrency per server process. These are not distributed or per-user limits: before exposing the service publicly, add authentication and shared rate limiting at the deployment edge, as well as request timeouts. Configure your hosting platform to permit streaming and outbound HTTPS.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Checks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+node --test tests/*.test.ts
+npm run lint
+npm run build
+```

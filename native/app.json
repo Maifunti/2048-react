@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "2048",
+    "slug": "twenty-48",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "ios": { "supportsTablet": true },
+    "android": { "package": "com.example.twenty48" }
+  }
+}
