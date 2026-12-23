@@ -17,6 +17,7 @@ export function createHintParser(onText: (text: string) => void) {
         const data = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trimStart()).join("\n")
 
         if (!data) continue
+
         const payload = JSON.parse(data)
 
         if (event === "error") throw new Error(typeof payload.error === "string" ? payload.error : "Hint stream failed.")

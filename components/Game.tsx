@@ -43,6 +43,7 @@ export default function Game({ initialState }: { initialState: GameState }) {
       const base = Platform.OS === "web" ? "" : process.env.EXPO_PUBLIC_HINT_BASE_URL
 
       if (base === undefined) throw new Error("Configure the hint server URL for this app.")
+
       const response = await fetch(`${base.replace(/\/$/, "")}/api/hint`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ board: game.board }), signal: controller.signal,
@@ -53,6 +54,7 @@ export default function Game({ initialState }: { initialState: GameState }) {
 
         throw new Error(typeof error?.error === "string" ? error.error : "Unable to fetch a hint.")
       }
+
       const parser = createHintParser((text) => { if (request.current === controller) setHint(text) })
 
       if (response.body && typeof response.body.getReader === "function") {
@@ -63,12 +65,14 @@ export default function Game({ initialState }: { initialState: GameState }) {
           const chunk = await reader.read()
 
           if (chunk.done) break
+
           parser.push(decoder.decode(chunk.value, { stream: true }))
         }
         parser.push(decoder.decode())
       } else {
         parser.push(await response.text())
       }
+
       parser.finish()
     } catch (error) {
       if (request.current === controller && !controller.signal.aborted) setHint(error instanceof Error ? error.message : "Unable to fetch a hint.")

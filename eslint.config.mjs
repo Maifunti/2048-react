@@ -18,7 +18,11 @@ const eslintConfig = defineConfig([
         { blankLine: "always", prev: ["const", "let", "var"], next: "*"},
         { blankLine: "any",    prev: ["const", "let", "var"], next: ["const", "let", "var"]},
         { blankLine: "always", prev: "directive", next: "*" },
-        { blankLine: "any",    prev: "directive", next: "directive" }
+        { blankLine: "any",    prev: "directive", next: "directive" },
+        { blankLine: "always", prev: "if", next: "*" },
+        // optional: don't force blank lines between chained ifs
+        { blankLine: "any", prev: "if", next: "if" },
+
       ],
       "@stylistic/semi": ["error", "never"],
     },

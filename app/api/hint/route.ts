@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
     return error("Expected application/json.", 415)
   }
+
   const length = request.headers.get("content-length")
 
   if (length && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES)) {
@@ -39,11 +40,13 @@ export async function POST(request: Request) {
       const { value, done } = await reader.read()
 
       if (done) break
+
       size += value.byteLength
       if (size > MAX_BODY_BYTES) {
         void reader.cancel()
         return error("Request body too large.", 413)
       }
+
       chunks.push(value)
     }
     const bytes = new Uint8Array(size)
@@ -70,6 +73,7 @@ export async function POST(request: Request) {
   if (requests.length >= MAX_REQUESTS || active >= MAX_ACTIVE) {
     return error("Hint service is busy. Please try again later.", 429)
   }
+
   requests.push(now)
   active++
   const abort = new AbortController()
@@ -89,6 +93,7 @@ export async function POST(request: Request) {
 
   request.signal.addEventListener("abort", onAbort, { once: true })
   if (request.signal.aborted) onAbort()
+
   const rows = Array.from({ length: 4 }, (_, i) => board.slice(i * 4, i * 4 + 4).map((cell) => cell ?? "null").join(",")).join("\n")
 
   try {
@@ -113,6 +118,7 @@ export async function POST(request: Request) {
       cleanup()
       return error("Hint provider unavailable.", 502)
     }
+
     const reader = upstream.body.getReader()
 
     upstreamReader = reader
@@ -130,8 +136,10 @@ export async function POST(request: Request) {
             const part = await reader.read()
 
             if (part.done) throw new Error("Incomplete stream")
+
             bytes += part.value.byteLength
             if (bytes > MAX_STREAM_BYTES) throw new Error("Stream too large")
+
             buffer += decoder.decode(part.value, { stream: true })
             let end
 
@@ -150,9 +158,11 @@ export async function POST(request: Request) {
                 controller.close()
                 return
               }
+
               const parsed = JSON.parse(data)
 
               if (parsed.error) throw new Error("Provider error")
+
               const delta = parsed.choices?.[0]?.delta
 
               for (const field of ["reasoning_content", "content"] as const) {
@@ -163,6 +173,7 @@ export async function POST(request: Request) {
           }
         } catch {
           if (!request.signal.aborted) send("error", { error: timedOut ? "Hint request timed out." : "Hint stream failed." })
+
           abort.abort()
           cleanup()
           controller.close()
