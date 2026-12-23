@@ -1,86 +1,87 @@
-"use client";
+"use client"
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { move, newGame, undo, type Direction, type GameState } from "../lib/game";
-import { createHintParser } from "../lib/hint-stream";
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { move, newGame, undo, type Direction, type GameState } from "../lib/game"
+import { createHintParser } from "../lib/hint-stream"
 
 function Button({ label, action, disabled = false }: { label: string; action: () => void; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={action} style={[styles.button, disabled && styles.disabled]}>
       <Text style={styles.buttonText}>{label}</Text>
     </Pressable>
-  );
+  )
 }
 
 export default function Game({ initialState }: { initialState: GameState }) {
-  const [game, setGame] = useState(initialState);
-  const [hint, setHint] = useState("");
-  const [loading, setLoading] = useState(false);
-  const request = useRef<AbortController | null>(null);
+  const [game, setGame] = useState(initialState)
+  const [hint, setHint] = useState("")
+  const [loading, setLoading] = useState(false)
+  const request = useRef<AbortController | null>(null)
   const cancelHint = useCallback(() => {
-    request.current?.abort();
-    request.current = null;
-    setLoading(false);
-  }, []);
+    request.current?.abort()
+    request.current = null
+    setLoading(false)
+  }, [])
   const changeBoard = useCallback((update: (state: GameState) => GameState) => {
-    cancelHint();
-    setHint("");
-    setGame(update);
-  }, [cancelHint]);
-  const play = useCallback((direction: Direction) => changeBoard((state) => move(state, direction)), [changeBoard]);
+    cancelHint()
+    setHint("")
+    setGame(update)
+  }, [cancelHint])
+  const play = useCallback((direction: Direction) => changeBoard((state) => move(state, direction)), [changeBoard])
 
-  useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
+  useEffect(() => () => { request.current?.abort(); request.current = null }, [])
 
   const getHint = async () => {
-    cancelHint();
-    const controller = new AbortController();
-    request.current = controller;
-    setHint("");
-    setLoading(true);
+    cancelHint()
+    const controller = new AbortController()
+    request.current = controller
+    setHint("")
+    setLoading(true)
     try {
-      const base = Platform.OS === "web" ? "" : process.env.EXPO_PUBLIC_HINT_BASE_URL;
-      if (base === undefined) throw new Error("Configure the hint server URL for this app.");
+      const base = Platform.OS === "web" ? "" : process.env.EXPO_PUBLIC_HINT_BASE_URL
+      if (base === undefined) throw new Error("Configure the hint server URL for this app.")
       const response = await fetch(`${base.replace(/\/$/, "")}/api/hint`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ board: game.board }), signal: controller.signal,
-      });
+      })
       if (!response.ok) {
-        const error = await response.json().catch(() => null);
-        throw new Error(typeof error?.error === "string" ? error.error : "Unable to fetch a hint.");
+        const error = await response.json().catch(() => null)
+        throw new Error(typeof error?.error === "string" ? error.error : "Unable to fetch a hint.")
       }
-      const parser = createHintParser((text) => { if (request.current === controller) setHint(text); });
+      const parser = createHintParser((text) => { if (request.current === controller) setHint(text) })
       if (response.body && typeof response.body.getReader === "function") {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
         while (true) {
-          const chunk = await reader.read();
-          if (chunk.done) break;
-          parser.push(decoder.decode(chunk.value, { stream: true }));
+          const chunk = await reader.read()
+          if (chunk.done) break
+          parser.push(decoder.decode(chunk.value, { stream: true }))
         }
-        parser.push(decoder.decode());
+        parser.push(decoder.decode())
       } else {
-        parser.push(await response.text());
+        parser.push(await response.text())
       }
-      parser.finish();
+      parser.finish()
     } catch (error) {
-      if (request.current === controller && !controller.signal.aborted) setHint(error instanceof Error ? error.message : "Unable to fetch a hint.");
+      if (request.current === controller && !controller.signal.aborted) setHint(error instanceof Error ? error.message : "Unable to fetch a hint.")
     } finally {
-      if (request.current === controller) { request.current = null; setLoading(false); }
+      if (request.current === controller) { request.current = null; setLoading(false) }
     }
-  };
+  }
 
   useEffect(() => {
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== "web") return
+
     const handler = (event: KeyboardEvent) => {
-      const directions: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
-      if (directions[event.key]) { event.preventDefault(); play(directions[event.key]); }
-      else if (event.key.toLowerCase() === "u") changeBoard(undo);
-      else if (event.key.toLowerCase() === "n") changeBoard(() => newGame());
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [play, changeBoard]);
+      const directions: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }
+      if (directions[event.key]) { event.preventDefault(); play(directions[event.key]) }
+      else if (event.key.toLowerCase() === "u") changeBoard(undo)
+      else if (event.key.toLowerCase() === "n") changeBoard(() => newGame())
+    }
+    window.addEventListener("keydown", handler)
+    return () => window.removeEventListener("keydown", handler)
+  }, [play, changeBoard])
 
 
   return (
@@ -100,7 +101,7 @@ export default function Game({ initialState }: { initialState: GameState }) {
         </View>
       </View>
     </ScrollView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -120,4 +121,4 @@ const styles = StyleSheet.create({
   button: { backgroundColor: "#8f7a66", borderRadius: 6, minWidth: 76, minHeight: 44, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
   disabled: { opacity: 0.45 },
-});
+})
