@@ -35,26 +35,33 @@ export default function Game({ initialState }: { initialState: GameState }) {
   const getHint = async () => {
     cancelHint()
     const controller = new AbortController()
+
     request.current = controller
     setHint("")
     setLoading(true)
     try {
       const base = Platform.OS === "web" ? "" : process.env.EXPO_PUBLIC_HINT_BASE_URL
+
       if (base === undefined) throw new Error("Configure the hint server URL for this app.")
       const response = await fetch(`${base.replace(/\/$/, "")}/api/hint`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ board: game.board }), signal: controller.signal,
       })
+
       if (!response.ok) {
         const error = await response.json().catch(() => null)
+
         throw new Error(typeof error?.error === "string" ? error.error : "Unable to fetch a hint.")
       }
       const parser = createHintParser((text) => { if (request.current === controller) setHint(text) })
+
       if (response.body && typeof response.body.getReader === "function") {
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
+
         while (true) {
           const chunk = await reader.read()
+
           if (chunk.done) break
           parser.push(decoder.decode(chunk.value, { stream: true }))
         }
@@ -75,10 +82,12 @@ export default function Game({ initialState }: { initialState: GameState }) {
 
     const handler = (event: KeyboardEvent) => {
       const directions: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }
+
       if (directions[event.key]) { event.preventDefault(); play(directions[event.key]) }
       else if (event.key.toLowerCase() === "u") changeBoard(undo)
       else if (event.key.toLowerCase() === "n") changeBoard(() => newGame())
     }
+
     window.addEventListener("keydown", handler)
     return () => window.removeEventListener("keydown", handler)
   }, [play, changeBoard])

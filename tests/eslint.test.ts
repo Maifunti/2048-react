@@ -8,6 +8,7 @@ const cwd = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 
 async function lint(source: string, fix = false, filePath = "lib/fixture.ts") {
   const eslint = new ESLint({ cwd, fix })
+
   return (await eslint.lintText(source, { filePath }))[0]
 }
 
@@ -22,6 +23,7 @@ test("enforces blank lines after returns without flagging control-flow boundarie
 
   for (const source of violations) {
     const result = await lint(source)
+
     assert.equal(result.messages.filter(({ ruleId }) => ruleId === "local/blank-line-after-return").length, 1)
   }
 
@@ -34,6 +36,7 @@ test("enforces blank lines after returns without flagging control-flow boundarie
 
   for (const source of valid) {
     const result = await lint(source)
+
     assert.equal(result.messages.filter(({ ruleId }) => ruleId === "local/blank-line-after-return").length, 0)
   }
 })
@@ -56,6 +59,7 @@ test("autofix separates same-line following statements", async () => {
 
 test("removes unnecessary semicolons and preserves required separators", async () => {
   const javascript = await lint("const value = 1;\n", false, "lib/fixture.js")
+
   assert.equal(javascript.messages.filter(({ ruleId }) => ruleId === "@stylistic/semi").length, 1)
 
   const source = [

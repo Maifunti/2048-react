@@ -10,6 +10,7 @@ const request = (body: unknown = { board }, options: RequestInit = {}) => new Re
 test("hint endpoint validates, streams, limits, and handles failures", async (t) => {
   const originalFetch = globalThis.fetch
   const originalKey = process.env.MOONSHOT_AI_API_KEY
+
   t.after(() => {
     globalThis.fetch = originalFetch
     if (originalKey === undefined) delete process.env.MOONSHOT_AI_API_KEY
@@ -26,24 +27,29 @@ test("hint endpoint validates, streams, limits, and handles failures", async (t)
 
   process.env.MOONSHOT_AI_API_KEY = "secret"
   let upstreamSignal: AbortSignal | undefined
+
   globalThis.fetch = async (url, init) => {
     assert.equal(url, "https://api.moonshot.ai/v1/chat/completions")
     assert.equal((init?.headers as Record<string, string>).Authorization, "Bearer secret")
     const payload = JSON.parse(init?.body as string)
+
     assert.equal(payload.model, "kimi-thinking-preview")
     assert.match(payload.messages[0].content, /2,4,null,null\nnull,null,null,null/)
     assert.equal(payload.stream, true)
     upstreamSignal = init?.signal as AbortSignal
     const encoder = new TextEncoder()
+
     return new Response(new ReadableStream({ start(controller) {
       for (const part of ['data: {"choices":[{"delta":{"reasoning_content":"think"}}]}\r', '\n\r\ndata: {"choices":[{"delta":{"content":"LEFT"}}]}\n\ndata: [DONE]\n\n']) controller.enqueue(encoder.encode(part))
       controller.close()
     } }))
   }
   const response = await POST(request())
+
   assert.equal(response.status, 200)
   assert.match(response.headers.get("content-type")!, /text\/event-stream/)
   const text = await response.text()
+
   assert.match(text, /event: delta\ndata: {"type":"reasoning_content","text":"think"}/)
   assert.match(text, /event: delta\ndata: {"type":"content","text":"LEFT"}/)
   assert.match(text, /event: done\ndata: {}/)
@@ -52,19 +58,23 @@ test("hint endpoint validates, streams, limits, and handles failures", async (t)
 
   globalThis.fetch = async () => new Response("secret provider error", { status: 401 })
   const failure = await POST(request())
+
   assert.equal(failure.status, 502)
   assert.ok(!(await failure.text()).includes("secret"))
   globalThis.fetch = async () => new Response('data: {"error":"secret"}\n\n')
   const broken = await POST(request())
+
   assert.match(await broken.text(), /event: error\ndata: {"error":"Hint stream failed\."}/)
 
   let canceled = false
+
   globalThis.fetch = async (_url, init) => {
     upstreamSignal = init?.signal as AbortSignal
     return new Response(new ReadableStream({ cancel() { canceled = true } }))
   }
   const first = await POST(request())
   const second = await POST(request())
+
   assert.equal((await POST(request())).status, 429)
   await first.body!.cancel()
   assert.equal(upstreamSignal?.aborted, false)
@@ -72,6 +82,7 @@ test("hint endpoint validates, streams, limits, and handles failures", async (t)
   await second.body!.cancel()
   const client = new AbortController()
   const disconnected = await POST(request({ board }, { signal: client.signal }))
+
   client.abort()
   assert.equal(upstreamSignal?.aborted, true)
   await disconnected.body!.cancel()
@@ -81,6 +92,7 @@ test("hint endpoint validates, streams, limits, and handles failures", async (t)
     init?.signal?.addEventListener("abort", () => reject(new Error("secret")))
   })
   const pending = POST(request())
+
   await new Promise<void>((resolve) => setImmediate(resolve))
   t.mock.timers.tick(30_000)
   assert.equal((await pending).status, 504)
@@ -88,6 +100,7 @@ test("hint endpoint validates, streams, limits, and handles failures", async (t)
   globalThis.fetch = async () => new Response(new ReadableStream({}))
   const stalled = await POST(request())
   const streamed = stalled.text()
+
   t.mock.timers.tick(30_000)
   assert.match(await streamed, /event: error\ndata: {"error":"Hint request timed out\."}/)
 
